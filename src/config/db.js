@@ -3,11 +3,23 @@ import { env } from "./env.js";
 
 mongoose.set("strictQuery", true);
 
+mongoose.connection.on("error", (err) => console.error("MongoDB error:", err.message));
+mongoose.connection.on("disconnected", () => console.warn("MongoDB disconnected"));
+
+// Reuses one connection. On serverless, warm invocations skip reconnecting.
+let connecting = null;
 export async function connectDB() {
-  await mongoose.connect(env.MONGODB_URI, { serverSelectionTimeoutMS: 10000 });
-  console.log(`MongoDB connected (${mongoose.connection.name})`);
-  mongoose.connection.on("error", (err) => console.error("MongoDB error:", err.message));
-  mongoose.connection.on("disconnected", () => console.warn("MongoDB disconnected"));
+  if (mongoose.connection.readyState === 1) return;
+  if (!connecting) {
+    connecting = mongoose
+      .connect(env.MONGODB_URI, { serverSelectionTimeoutMS: 10000, maxPoolSize: 10 })
+      .then(() => console.log(`MongoDB connected (${mongoose.connection.name})`))
+      .catch((err) => {
+        connecting = null;
+        throw err;
+      });
+  }
+  await connecting;
 }
 
 export function setupGracefulShutdown(server) {

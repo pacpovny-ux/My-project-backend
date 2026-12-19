@@ -40,3 +40,7 @@ Send the credential from Google Identity Services to `POST /api/auth/google` as 
 - Access token: 15 minutes. Refresh token: 7 days, httpOnly cookie scoped to `/api/auth`, SHA-256 hash stored in MongoDB, rotated on every refresh. Reusing a rotated token ends all of that user's sessions.
 - The refresh cookie is `sameSite: lax`, so the frontend and API must be on the same site (for example `localhost:3000` and `localhost:5000`, or two subdomains of one domain).
 - `POST /forgot-password` always returns the same message. No email is sent because this stack has no mail service.
+
+## Deploying to Vercel
+
+`vercel.json` and `api/index.js` run the Express app as a serverless function. In Vercel, import the `backend` folder as its own project (Root Directory = `backend`) and add the same six variables as `.env` (`MONGODB_URI`, `CLIENT_URL`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `GOOGLE_CLIENT_ID`; `PORT` is not needed). In Atlas > Network Access, allow `0.0.0.0/0`, because Vercel has no fixed IP.
